@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DolarAPI Colombia — Fullstack</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />  
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f9fafb;
+      --surface: #ffffff;
+      --border: #e5e7eb;
+      --border2: #d1d5db;
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --accent-light: #eff6ff;
+      --green: #16a34a;
+      --green-light: #f0fdf4;
+      --amber: #d97706;
+      --amber-light: #fffbeb;
+      --red: #dc2626;
+      --red-light: #fef2f2;
+      --font: 'Inter', sans-serif;
+      --radius: 8px;
+    }
+
+    body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; min-height: 100vh; }
+
+    /* Header */
+    header {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 0 1.5rem; height: 52px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 100; gap: 1rem;
+    }
+    .logo { font-size: 0.9rem; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px; }
+    .logo-badge { background: var(--accent); color: #fff; font-size: 0.65rem; font-weight: 600; padding: 2px 7px; border-radius: 4px; letter-spacing: 0.03em; }
+    .header-stats { display: flex; gap: 1.5rem; }
+    .hstat { font-size: 0.75rem; color: var(--muted); }
+    .hstat span { color: var(--text); font-weight: 500; }
+    .server-status { font-size: 0.75rem; display: flex; align-items: center; gap: 6px; color: var(--muted); }
+    .ss-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border2); flex-shrink: 0; }
+    .ss-dot.online { background: var(--green); }
+
+    /* Layout */
+    .layout { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 52px); }
+
+    /* Sidebar */
+    aside {
+      border-right: 1px solid var(--border); padding: 1rem 0.75rem;
+      position: sticky; top: 52px; height: calc(100vh - 52px); overflow-y: auto;
+      background: var(--surface);
+    }
+    .sidebar-label {
+      font-size: 0.65rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--muted); padding: 0 0.5rem; margin: 1rem 0 0.35rem;
+    }
+    .sidebar-label:first-child { margin-top: 0; }
+    .ep-btn {
+      display: flex; align-items: center; gap: 8px; width: 100%;
+      padding: 0.45rem 0.6rem; border: none; border-radius: var(--radius);
+      background: transparent; color: var(--muted); font-family: var(--font);
+      font-size: 0.8rem; cursor: pointer; text-align: left;
+      transition: background 0.1s, color 0.1s; margin-bottom: 1px;
+    }
+    .ep-btn:hover { background: var(--bg); color: var(--text); }
+    .ep-btn.active { background: var(--accent-light); color: var(--accent); font-weight: 500; }
+    .mb { font-size: 0.6rem; font-weight: 600; border-radius: 4px; padding: 2px 5px; flex-shrink: 0; }
+    .mb-get { background: var(--green-light); color: var(--green); }
+    .mb-db  { background: var(--amber-light); color: var(--amber); }
+
+    /* Main */
+    main { padding: 1.5rem 2rem; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .pg-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.2rem; }
+    .pg-sub { font-size: 0.75rem; color: var(--muted); margin-bottom: 1.25rem; font-family: monospace; }
+
+    /* URL bar */
+    .url-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 0.75rem; }
+    .get-pill { background: var(--green-light); color: var(--green); border-radius: 6px; font-family: monospace; font-size: 0.72rem; font-weight: 600; padding: 0 10px; height: 38px; display: flex; align-items: center; flex-shrink: 0; }
+    .url-input { flex: 1; height: 38px; background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius); color: var(--text); font-family: monospace; font-size: 0.75rem; padding: 0 0.9rem; outline: none; transition: border-color 0.15s; }
+    .url-input:focus { border-color: var(--accent); }
+    .btn-send { height: 38px; padding: 0 1rem; background: var(--accent); color: #fff; border: none; border-radius: var(--radius); font-family: var(--font); font-size: 0.8rem; font-weight: 500; cursor: pointer; flex-shrink: 0; }
+    .btn-send:hover { background: #1d4ed8; }
+    .btn-send:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Status strip */
+    .status-strip { display: flex; align-items: center; gap: 8px; padding: 0.5rem 0.75rem; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); margin-bottom: 0.75rem; font-family: monospace; font-size: 0.75rem; flex-wrap: wrap; }
+    .sdot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .sdot-ok   { background: var(--green); }
+    .sdot-warn { background: var(--amber); }
+    .sdot-err  { background: var(--red); }
+    .sdot-idle { background: var(--border2); }
+    .sc-ok   { color: var(--green); font-weight: 500; }
+    .sc-warn { color: var(--amber); font-weight: 500; }
+    .sc-err  { color: var(--red);   font-weight: 500; }
+    .s-time { color: var(--muted); margin-left: auto; }
+    .s-saved { color: var(--green); font-size: 0.68rem; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 0.75rem; }
+    .tab { padding: 0.4rem 0.85rem; font-size: 0.78rem; font-weight: 400; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; transition: color 0.1s; }
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+
+    /* Code panel */
+    .code-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; overflow: auto; min-height: 160px; max-height: 400px; }
+    pre { font-family: 'Courier New', monospace; font-size: 0.75rem; line-height: 1.7; white-space: pre-wrap; word-break: break-all; }
+    .jk { color: #2563eb; } .jvs { color: #16a34a; } .jvn { color: #d97706; }
+    .jvb { color: #7c3aed; } .c-err { color: var(--red); } .c-mut { color: var(--muted); }
+
+    /* Metric cards */
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 1.25rem; }
+    .mc { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 0.85rem; }
+    .mc-label { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+    .mc-val { font-size: 1rem; font-weight: 600; }
+    .mc-sub { font-size: 0.65rem; color: var(--muted); margin-top: 2px; }
+
+    /* Table */
+    .tbl-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    thead th { background: var(--bg); color: var(--muted); padding: 0.55rem 0.85rem; text-align: left; font-weight: 500; font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+    tbody td { padding: 0.5rem 0.85rem; border-bottom: 1px solid var(--border); color: var(--text); }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: var(--bg); }
+    .pill { display: inline-block; border-radius: 4px; padding: 2px 7px; font-size: 0.67rem; font-weight: 500; }
+    .pill-ok { background: var(--green-light); color: var(--green); }
+    .pill-err { background: var(--red-light); color: var(--red); }
+    .pill-warn { background: var(--amber-light); color: var(--amber); }
+
+    /* Errors grid */
+    .err-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 1.25rem; }
+    .err-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.85rem; cursor: pointer; transition: border-color 0.1s, background 0.1s; }
+    .err-card:hover { border-color: var(--border2); background: var(--bg); }
+    .err-num { font-size: 1.35rem; font-weight: 600; margin-bottom: 2px; font-family: monospace; }
+    .en-4 { color: var(--amber); } .en-5 { color: var(--red); }
+    .err-label { font-size: 0.73rem; color: var(--muted); }
+
+    /* Spinner */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spin { display: inline-block; width: 11px; height: 11px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; margin-right: 5px; }
+
+    hr { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+    .btn-refresh { height: 34px; padding: 0 0.9rem; background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius); color: var(--muted); font-family: var(--font); font-size: 0.78rem; cursor: pointer; transition: all 0.1s; margin-bottom: 0.9rem; }
+    .btn-refresh:hover { color: var(--text); border-color: var(--accent); }
+
+    code { font-family: monospace; font-size: 0.8em; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; }
+
+    @media (max-width: 680px) { .layout { grid-template-columns: 1fr; } aside { display: none; } }
+    .pais-selector {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pais-selector label {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .pais-select {
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--border2);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.75rem;
+      outline: none;
+    }
+
+    .pais-select:focus {
+      border-color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">DolarAPI Colombia<span class="logo-badge">Fullstack</span></div>
+  <div class="header-stats">
+    <div class="hstat">consultas:<span id="hTotal">—</span></div>
+    <div class="hstat">errores:<span id="hErrors">—</span></div>
+    <div class="hstat">monedas:<span id="hMonedas">—</span></div>
+  </div>
+  <div class="pais-selector">
+    <label for="paisSelect">🌎 País:</label>
+    <select class="pais-select" id="paisSelect" onchange="onPaisChange()">
+      <option value="">Cargando países…</option>
+    </select>
+  </div>
+  <div class="server-status">
+    <span class="ss-dot" id="ssDot"></span>
+    <span id="ssLabel" style="color:var(--muted)">verificando…</span>
+  </div>
+</header>
+
+<div class="layout">
+  <aside>
+    <p class="sidebar-label">API → MySQL</p>
+    <button class="ep-btn active" onclick="goPage('todas', this)">
+      <span class="mb mb-get">GET</span> Todas las divisas
+    </button>
+    <button class="ep-btn" onclick="goPage('dolar', this)">
+      <span class="mb mb-get">GET</span> Dólar USD
+    </button>
+    <button class="ep-btn" onclick="goPage('euro', this)">
+      <span class="mb mb-get">GET</span> Euro
+    </button>
+    <button class="ep-btn" onclick="goPage('trm', this)">
+      <span class="mb mb-get">GET</span> TRM
+    </button>
+    <button class="ep-btn" onclick="goPage('ars', this)">
+      <span class="mb mb-get">GET</span> Peso Argentino
+    </button>
+    <button class="ep-btn" onclick="goPage('clp', this)">
+      <span class="mb mb-get">GET</span> Peso Chileno
+    </button>
+    <button class="ep-btn" onclick="goPage('mxn', this)">
+      <span class="mb mb-get">GET</span> Peso Mexicano
+    </button>
+    <button class="ep-btn" onclick="goPage('brl', this)">
+      <span class="mb mb-get">GET</span> Real Brasileño
+    </button>
+    <button class="ep-btn" onclick="goPage('pen', this)">
+      <span class="mb mb-get">GET</span> Sol Peruano
+    </button>
+    <p class="sidebar-label">Base de datos</p>
+    <button class="ep-btn" onclick="goPage('historial', this)">
+      <span class="mb mb-db">DB</span> Historial
+    </button>
+    <button class="ep-btn" onclick="goPage('ultimas', this)">
+      <span class="mb mb-db">DB</span> Últimas por moneda
+    </button>
+    <button class="ep-btn" onclick="goPage('logerrores', this)">
+      <span class="mb mb-db">DB</span> Log de errores
+    </button>
+    <p class="sidebar-label">Demostración</p>
+    <button class="ep-btn" onclick="goPage('errores', this)">
+      <span class="mb" style="background:rgba(239,68,68,0.15);color:var(--red)">ERR</span> Errores HTTP
+    </button>
+  </aside>
+
+  <main>
+    <div class="page active" id="page-todas">
+      <h1 class="pg-title" id="epTitle">Todas las divisas</h1>
+      <p class="pg-sub" id="epDesc">Consulta la API y guarda en MySQL automáticamente</p>
+      <div class="cards-grid" id="metricsRow" style="display:none"></div>
+      <div class="url-bar">
+        <span class="get-pill">GET</span>
+        <input class="url-input" id="urlInput" value="http://localhost:3000/api/cotizaciones?pais=colombia" />
+        <button class="btn-send" id="sendBtn" onclick="sendRequest()">Enviar →</button>
+      </div>
+      <div class="status-strip" id="statusStrip">
+        <span class="sdot sdot-idle"></span>
+        <span style="color:var(--muted)">Esperando solicitud…</span>
+      </div>
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('response',this)">Respuesta</div>
+        <div class="tab" onclick="switchTab('headers',this)">Cabeceras</div>
+        <div class="tab" onclick="switchTab('info',this)">Flujo de datos</div>
+      </div>
+      <div class="code-panel" id="panelResponse"><pre class="c-mut">// Presiona "Enviar →" para consultar la API y guardar en MySQL</pre></div>
+      <div class="code-panel" id="panelHeaders" style="display:none"><pre class="c-mut">// Cabeceras HTTP de la respuesta</pre></div>
+      <div class="code-panel" id="panelInfo" style="display:none"><pre style="color:var(--text);line-height:2">
+<span style="color:var(--accent2);font-weight:600">FLUJO COMPLETO DE DATOS</span>
+
+  1. Navegador  →  GET http://localhost:3000/api/cotizaciones?pais=chile
+  2. Express    →  GET https://cl.dolarapi.com/v1/cotizaciones
+  3. DolarAPI   →  responde con JSON
+  4. Express    →  INSERT INTO cotizaciones (...)  ← guarda en MySQL
+  5. Express    →  devuelve el mismo JSON al navegador
+
+<span style="color:var(--accent2);font-weight:600">ENDPOINTS DEL BACKEND</span>
+  GET /api/paises                          → lista de países
+  GET /api/cotizaciones?pais=chile         → todas las divisas de Chile
+  GET /api/cotizaciones/dolar?pais=chile   → dólar de Chile
+  GET /api/historial                       → historial BD
+  GET /api/ultimas                         → última por moneda
+  GET /api/errores                         → log errores BD
+  GET /api/stats                           → estadísticas BD
+      </pre></div>
+    </div>
+
+    <div class="page" id="page-historial">
+      <h1 class="pg-title">Historial de consultas</h1>
+      <p class="pg-sub">Todas las filas guardadas en la tabla <code style="color:var(--accent2)">cotizaciones</code></p>
+      <button class="btn-refresh" onclick="loadHistorial()">↻ Actualizar</button>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Moneda</th><th>Compra</th><th>Venta</th><th>Endpoint</th><th>Status</th><th>Consultado en</th></tr></thead>
+          <tbody id="tbHistorial"><tr><td colspan="7" style="color:var(--muted);padding:1.5rem;text-align:center">Cargando…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="page" id="page-ultimas">
+      <h1 class="pg-title">Última cotización por moneda</h1>
+      <p class="pg-sub">Vista <code style="color:var(--accent2)">ultima_cotizacion</code> en MySQL</p>
+      <button class="btn-refresh" onclick="loadUltimas()">↻ Actualizar</button>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Moneda</th><th>Nombre</th><th>Compra</th><th>Venta</th><th>Ú. cierre</th><th>Actualizado</th></tr></thead>
+          <tbody id="tbUltimas"><tr><td colspan="6" style="color:var(--muted);padding:1.5rem;text-align:center">Cargando…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="page" id="page-logerrores">
+      <h1 class="pg-title">Log de errores HTTP</h1>
+      <p class="pg-sub">Tabla <code style="color:var(--accent2)">log_errores</code> en MySQL</p>
+      <button class="btn-refresh" onclick="loadLogErrores()">↻ Actualizar</button>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Endpoint</th><th>Status</th><th>Mensaje</th><th>Ocurrido en</th></tr></thead>
+          <tbody id="tbErrores"><tr><td colspan="5" style="color:var(--muted);padding:1.5rem;text-align:center">Cargando…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="page" id="page-errores">
+      <h1 class="pg-title">Errores HTTP</h1>
+      <p class="pg-sub">Cada clic hace una petición real al backend → guarda en <code style="color:var(--accent2)">log_errores</code></p>
+      <div class="err-grid">
+        <div class="err-card" onclick="triggerError(400)"><div class="err-num en-4">400</div><div class="err-label">Bad Request</div></div>
+        <div class="err-card" onclick="triggerError(401)"><div class="err-num en-4">401</div><div class="err-label">Unauthorized</div></div>
+        <div class="err-card" onclick="triggerError(403)"><div class="err-num en-4">403</div><div class="err-label">Forbidden</div></div>
+        <div class="err-card" onclick="triggerError(404)"><div class="err-num en-4">404</div><div class="err-label">Not Found</div></div>
+        <div class="err-card" onclick="triggerError(429)"><div class="err-num en-4">429</div><div class="err-label">Too Many Requests</div></div>
+        <div class="err-card" onclick="triggerError(500)"><div class="err-num en-5">500</div><div class="err-label">Internal Server Error</div></div>
+        <div class="err-card" onclick="triggerError(503)"><div class="err-num en-5">503</div><div class="err-label">Service Unavailable</div></div>
+      </div>
+      <div class="status-strip" id="errStatusStrip" style="display:none"></div>
+      <div class="code-panel" id="errPanel"><pre class="c-mut">// Haz clic en un código de error — se guardará en MySQL</pre></div>
+    </div>
+  </main>
+</div>
+
+<script>
+const API = 'http://localhost:3000/api';
+let paisActual = 'colombia';
+
+// ── Página activa en el sidebar (para saber qué moneda reconstruir) ──
+let paginaActual = 'todas';
+
+// ── Mapa moneda → path (sin ?pais) ──
+const PAGES = {
+  todas: { title:'Todas las divisas', desc:'Consulta la API y guarda en MySQL automáticamente', path:'cotizaciones' },
+  dolar: { title:'Dólar USD',         desc:'USD', path:'cotizaciones/dolar' },
+  euro:  { title:'Euro',              desc:'EUR', path:'cotizaciones/euro'  },
+  trm:   { title:'TRM Oficial',       desc:'TRM', path:'cotizaciones/trm'   },
+  ars:   { title:'Peso Argentino',    desc:'ARS', path:'cotizaciones/ars'   },
+  clp:   { title:'Peso Chileno',      desc:'CLP', path:'cotizaciones/clp'   },
+  mxn:   { title:'Peso Mexicano',     desc:'MXN', path:'cotizaciones/mxn'   },
+  brl:   { title:'Real Brasileño',    desc:'BRL', path:'cotizaciones/brl'   },
+  pen:   { title:'Sol Peruano',       desc:'PEN', path:'cotizaciones/pen'   },
+};
+const API_PAGES = Object.keys(PAGES);
+
+// ── Construye la URL completa con el país actual ──
+function buildUrl(path) {
+  return `${API}/${path}?pais=${paisActual}`;
+}
+
+// ── Cargar países desde el backend ──
+async function cargarPaises() {
+  try {
+    const data = await fetch(`${API}/paises`).then(r => r.json());
+    const sel = document.getElementById('paisSelect');
+    sel.innerHTML = data.map(p =>
+      `<option value="${p.id}" ${p.id === 'colombia' ? 'selected' : ''}>${p.nombre}</option>`
+    ).join('');
+    paisActual = sel.value;
+    // Actualiza la URL inicial
+    document.getElementById('urlInput').value = buildUrl(PAGES[paginaActual].path);
+  } catch {
+    document.getElementById('paisSelect').innerHTML = '<option value="colombia">Colombia</option>';
+  }
+}
+
+// ── Cuando cambia el país: actualiza paisActual y la URL del input ──
+function onPaisChange() {
+  paisActual = document.getElementById('paisSelect').value;
+  document.getElementById('urlInput').value = buildUrl(PAGES[paginaActual]?.path || 'cotizaciones');
+  resetStatus();
+}
+
+function goPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.ep-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + (API_PAGES.includes(name) ? 'todas' : name)).classList.add('active');
+  btn.classList.add('active');
+
+  if (API_PAGES.includes(name)) {
+    paginaActual = name;
+    const cfg = PAGES[name];
+    document.getElementById('epTitle').textContent = cfg.title;
+    document.getElementById('epDesc').textContent  = cfg.desc;
+    document.getElementById('urlInput').value      = buildUrl(cfg.path);  // ← siempre con ?pais=
+    document.getElementById('metricsRow').style.display = 'none';
+    showResponse('<pre class="c-mut">// Presiona &quot;Enviar →&quot; para consultar la API y guardar en MySQL</pre>');
+    document.getElementById('panelHeaders').innerHTML = '<pre class="c-mut">// Cabeceras HTTP de la respuesta</pre>';
+    resetStatus();
+    showPanel('response');
+    setActiveTab('response');
+  } else {
+    if (name === 'historial')  loadHistorial();
+    if (name === 'ultimas')    loadUltimas();
+    if (name === 'logerrores') loadLogErrores();
+  }
+}
+
+async function sendRequest() {
+  const url = document.getElementById('urlInput').value.trim();
+  const btn = document.getElementById('sendBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Enviando…';
+  setStatusLoading();
+  showResponse('<pre class="c-mut">// Cargando…</pre>');
+  const t0 = Date.now();
+  try {
+    const res  = await fetch(url);
+    const ms   = Date.now() - t0;
+    const data = await res.json();
+    setStatusCode(res.status, ms, true);
+    showResponse(`<pre>${colorJSON(data)}</pre>`);
+    const hdrs = {};
+    res.headers.forEach((v,k) => hdrs[k] = v);
+    document.getElementById('panelHeaders').innerHTML = `<pre>${colorJSON(hdrs)}</pre>`;
+    if (!Array.isArray(data) && data.compra !== undefined) renderMetrics(data);
+    else if (Array.isArray(data)) renderArrayMetrics(data);
+    else document.getElementById('metricsRow').style.display = 'none';
+  } catch(e) {
+    setStatusError(Date.now()-t0);
+    showResponse(`<pre class="c-err">// Error de red — ¿está corriendo el servidor?\n// node server.js\n\n${e.message}</pre>`);
+  }
+  btn.disabled = false; btn.innerHTML = 'Enviar →';
+}
+
+async function triggerError(code) {
+  const strip = document.getElementById('errStatusStrip');
+  const panel = document.getElementById('errPanel');
+  strip.style.display = 'flex';
+  strip.innerHTML = `<span class="spin"></span><span style="color:var(--muted)">Enviando a backend…</span>`;
+  panel.innerHTML = `<pre class="c-mut">// Enviando petición…</pre>`;
+  const t0 = Date.now();
+  try {
+    const res  = await fetch(`${API}/demo/error/${code}`);
+    const ms   = Date.now() - t0;
+    const data = await res.json();
+    const cls  = code < 500 ? 'warn' : 'err';
+    strip.innerHTML = `
+      <span class="sdot sdot-${cls}"></span>
+      <span class="sc-${cls}">${code} ${data.error||''}</span>
+      <span style="color:var(--green);font-size:0.7rem">✓ guardado en log_errores</span>
+      <span class="s-time">${ms}ms</span>`;
+    panel.innerHTML = `<pre>${colorJSON(data)}</pre>`;
+  } catch(e) {
+    strip.innerHTML = `<span class="sdot sdot-err"></span><span class="sc-err">Error de red</span>`;
+    panel.innerHTML = `<pre class="c-err">// ¿Está corriendo node server.js?\n${e.message}</pre>`;
+  }
+}
+
+const fmtCOP  = n => n != null ? '$' + Number(n).toLocaleString('es-CO') : '—';
+const fmtDate = d => d ? new Date(d).toLocaleString('es-CO') : '—';
+const pillStatus = s => {
+  const cls = s === 200 ? 'pill-ok' : s >= 500 ? 'pill-err' : 'pill-warn';
+  return `<span class="pill ${cls}">${s}</span>`;
+};
+
+async function loadHistorial() {
+  const tb = document.getElementById('tbHistorial');
+  tb.innerHTML = `<tr><td colspan="7" style="color:var(--muted);padding:1.5rem;text-align:center"><span class="spin"></span>Cargando…</td></tr>`;
+  try {
+    const data = await fetch(`${API}/historial?limit=80`).then(r=>r.json());
+    if (!data.length) { tb.innerHTML = `<tr><td colspan="7" style="color:var(--muted);padding:1.5rem;text-align:center">Sin datos — haz una consulta primero</td></tr>`; return; }
+    tb.innerHTML = data.map(r => `<tr>
+      <td>${r.id}</td><td><strong>${r.moneda}</strong></td>
+      <td style="color:var(--green)">${fmtCOP(r.compra)}</td>
+      <td style="color:var(--amber)">${fmtCOP(r.venta)}</td>
+      <td style="color:var(--muted);font-size:0.7rem">${r.endpoint}</td>
+      <td>${pillStatus(r.http_status)}</td>
+      <td style="color:var(--muted);font-size:0.7rem">${fmtDate(r.consultado_en)}</td>
+    </tr>`).join('');
+  } catch { tb.innerHTML = `<tr><td colspan="7" style="color:var(--red);padding:1.5rem;text-align:center">Error de red — ¿corre node server.js?</td></tr>`; }
+}
+
+async function loadUltimas() {
+  const tb = document.getElementById('tbUltimas');
+  tb.innerHTML = `<tr><td colspan="6" style="color:var(--muted);padding:1.5rem;text-align:center"><span class="spin"></span>Cargando…</td></tr>`;
+  try {
+    const data = await fetch(`${API}/ultimas`).then(r=>r.json());
+    if (!data.length) { tb.innerHTML = `<tr><td colspan="6" style="color:var(--muted);padding:1.5rem;text-align:center">Sin datos aún</td></tr>`; return; }
+    tb.innerHTML = data.map(r => `<tr>
+      <td><strong>${r.moneda}</strong></td><td>${r.nombre}</td>
+      <td style="color:var(--green)">${fmtCOP(r.compra)}</td>
+      <td style="color:var(--amber)">${fmtCOP(r.venta)}</td>
+      <td>${fmtCOP(r.ultimo_cierre)}</td>
+      <td style="color:var(--muted);font-size:0.7rem">${fmtDate(r.fecha_actualizacion)}</td>
+    </tr>`).join('');
+  } catch { tb.innerHTML = `<tr><td colspan="6" style="color:var(--red);padding:1.5rem;text-align:center">Error de red</td></tr>`; }
+}
+
+async function loadLogErrores() {
+  const tb = document.getElementById('tbErrores');
+  tb.innerHTML = `<tr><td colspan="5" style="color:var(--muted);padding:1.5rem;text-align:center"><span class="spin"></span>Cargando…</td></tr>`;
+  try {
+    const data = await fetch(`${API}/errores`).then(r=>r.json());
+    if (!data.length) { tb.innerHTML = `<tr><td colspan="5" style="color:var(--muted);padding:1.5rem;text-align:center">Sin errores registrados</td></tr>`; return; }
+    tb.innerHTML = data.map(r => `<tr>
+      <td>${r.id}</td>
+      <td style="color:var(--muted);font-size:0.7rem">${r.endpoint}</td>
+      <td>${pillStatus(r.http_status)}</td>
+      <td style="font-size:0.72rem">${r.mensaje||'—'}</td>
+      <td style="color:var(--muted);font-size:0.7rem">${fmtDate(r.ocurrido_en)}</td>
+    </tr>`).join('');
+  } catch { tb.innerHTML = `<tr><td colspan="5" style="color:var(--red);padding:1.5rem;text-align:center">Error de red</td></tr>`; }
+}
+
+function renderMetrics(d) {
+  const row = document.getElementById('metricsRow');
+  row.style.display = 'grid';
+  const fmt = n => n != null ? '$'+Number(n).toLocaleString('es-CO') : '—';
+  const hora = d.fechaActualizacion ? new Date(d.fechaActualizacion).toLocaleTimeString('es-CO') : '—';
+  row.innerHTML = `
+    <div class="mc"><div class="mc-label">moneda</div><div class="mc-val">${d.moneda||'—'}</div><div class="mc-sub">${d.nombre||''}</div></div>
+    <div class="mc"><div class="mc-label">compra</div><div class="mc-val" style="color:var(--green)">${fmt(d.compra)}</div><div class="mc-sub">local</div></div>
+    <div class="mc"><div class="mc-label">venta</div><div class="mc-val" style="color:var(--amber)">${fmt(d.venta)}</div><div class="mc-sub">local</div></div>
+    <div class="mc"><div class="mc-label">ú. cierre</div><div class="mc-val">${fmt(d.ultimoCierre)}</div><div class="mc-sub">local</div></div>
+    <div class="mc"><div class="mc-label">guardado en</div><div class="mc-val" style="color:var(--green);font-size:0.85rem">MySQL ✓</div><div class="mc-sub">${hora}</div></div>`;
+}
+
+function renderArrayMetrics(data) {
+  const row = document.getElementById('metricsRow');
+  row.style.display = 'grid';
+  row.innerHTML = `
+    <div class="mc"><div class="mc-label">país</div><div class="mc-val" style="font-size:0.9rem">${paisActual}</div><div class="mc-sub">seleccionado</div></div>
+    <div class="mc"><div class="mc-label">divisas</div><div class="mc-val">${data.length}</div><div class="mc-sub">recibidas</div></div>
+    <div class="mc"><div class="mc-label">guardadas</div><div class="mc-val" style="color:var(--green)">${data.length}</div><div class="mc-sub">en MySQL</div></div>
+    <div class="mc"><div class="mc-label">formato</div><div class="mc-val" style="font-size:0.9rem">JSON</div><div class="mc-sub">application/json</div></div>`;
+}
+
+function colorJSON(json) {
+  return JSON.stringify(json,null,2)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, m => {
+      if (/^"/.test(m)) return /:$/.test(m) ? `<span class="jk">${m}</span>` : `<span class="jvs">${m}</span>`;
+      if (/true|false/.test(m)) return `<span class="jvb">${m}</span>`;
+      if (/null/.test(m)) return `<span class="c-mut">${m}</span>`;
+      return `<span class="jvn">${m}</span>`;
+    });
+}
+function showResponse(html) { document.getElementById('panelResponse').innerHTML = html; }
+function showPanel(name) {
+  ['panelResponse','panelHeaders','panelInfo'].forEach(id => document.getElementById(id).style.display='none');
+  document.getElementById('panel'+name.charAt(0).toUpperCase()+name.slice(1)).style.display='';
+}
+function switchTab(name, el) {
+  document.querySelectorAll('.tabs .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active'); showPanel(name);
+}
+function setActiveTab(name) {
+  document.querySelectorAll('.tabs .tab').forEach((t,i)=>{
+    t.classList.toggle('active',['response','headers','info'][i]===name);
+  }); showPanel(name);
+}
+function resetStatus() {
+  document.getElementById('statusStrip').innerHTML=`<span class="sdot sdot-idle"></span><span style="color:var(--muted)">Esperando solicitud…</span>`;
+}
+function setStatusLoading() {
+  document.getElementById('statusStrip').innerHTML=`<span class="spin"></span><span style="color:var(--muted)">Enviando petición…</span>`;
+}
+function setStatusCode(code, ms, saved) {
+  const cls = code===200?'ok':code<500?'warn':'err';
+  const txt = code===200?'OK':code<500?'Client Error':'Server Error';
+  const savedBadge = saved && code===200 ? `<span class="s-saved">✓ guardado en MySQL</span>` : '';
+  document.getElementById('statusStrip').innerHTML=`
+    <span class="sdot sdot-${cls}"></span><span class="sc-${cls}">${code} ${txt}</span>
+    ${savedBadge}<span class="s-time">${ms}ms</span>`;
+}
+function setStatusError(ms) {
+  document.getElementById('statusStrip').innerHTML=`<span class="sdot sdot-err"></span><span class="sc-err">Error de red</span><span class="s-time">${ms}ms</span>`;
+}
+
+async function checkServer() {
+  const dot = document.getElementById('ssDot');
+  const label = document.getElementById('ssLabel');
+  try {
+    const res = await fetch(`${API}/stats`);
+    const d   = await res.json();
+    dot.classList.add('online');
+    label.style.color = 'var(--green)';
+    label.textContent = 'servidor online';
+    document.getElementById('hTotal').textContent   = d.total_consultas;
+    document.getElementById('hErrors').textContent  = d.total_errores;
+    document.getElementById('hMonedas').textContent = d.monedas_distintas;
+  } catch {
+    dot.classList.remove('online');
+    label.style.color = 'var(--red)';
+    label.textContent = 'servidor offline — ejecuta: node server.js';
+  }
+}
+
+cargarPaises();
+checkServer();
+setInterval(checkServer, 15000);
+</script>
+</body>
+</html>
