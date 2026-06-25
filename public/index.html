@@ -251,7 +251,7 @@
       <div class="cards-grid" id="metricsRow" style="display:none"></div>
       <div class="url-bar">
         <span class="get-pill">GET</span>
-        <input class="url-input" id="urlInput" value="http://localhost:3000/api/cotizaciones?pais=colombia" />
+        <input class="url-input" id="urlInput" value="/api/cotizaciones?pais=colombia" />
         <button class="btn-send" id="sendBtn" onclick="sendRequest()">Enviar →</button>
       </div>
       <div class="status-strip" id="statusStrip">
@@ -268,7 +268,7 @@
       <div class="code-panel" id="panelInfo" style="display:none"><pre style="color:var(--text);line-height:2">
 <span style="color:var(--accent2);font-weight:600">FLUJO COMPLETO DE DATOS</span>
 
-  1. Navegador  →  GET http://localhost:3000/api/cotizaciones?pais=chile
+  1. Navegador → GET /api/cotizaciones?pais=chile
   2. Express    →  GET https://cl.dolarapi.com/v1/cotizaciones
   3. DolarAPI   →  responde con JSON
   4. Express    →  INSERT INTO cotizaciones (...)  ← guarda en MySQL
@@ -340,7 +340,7 @@
 </div>
 
 <script>
-const API = 'http://localhost:3000/api';
+const API = '/api';
 let paisActual = 'colombia';
 
 // ── Página activa en el sidebar (para saber qué moneda reconstruir) ──
